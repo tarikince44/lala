@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'self' data: blob: https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Lalalık Paneli</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<style>
+:root{--z:#f0fdfa;--k:#0f766e;--y:#134e4a;--c:#fff;--g:#64748b;--h:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--z:#042f2e;--k:#5eead4;--y:#ccfbf1;--c:#0b3b39;--g:#94a3b8;--h:#fca5a5}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--z);color:var(--y);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:16px}
+.k{background:var(--c);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.12);padding:28px 24px;width:100%;max-width:380px;text-align:center}
+h1{font-size:20px;margin:6px 0 4px}p{margin:0 0 16px;color:var(--g);font-size:14px}
+input[type=password]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid #99f6e4;border-radius:10px;background:transparent;color:inherit}
+label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--g);margin:12px 0}
+button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--k);color:var(--c);cursor:pointer}
+button:disabled{opacity:.6}.h{color:var(--h);font-size:14px;min-height:21px;margin:10px 0 0}.n{font-size:12px;margin-top:14px}
+</style></head><body>
+<form class="k" id="f" autocomplete="on" style="display:none">
+<div style="font-size:34px">🌿</div><h1>Lalalık Paneli</h1><p>Paneli açmak için parolanızı girin.</p>
+<input type="text" name="username" value="lalalik-paneli" autocomplete="username" hidden>
+<input type="password" id="p" autocomplete="current-password" placeholder="Parola" aria-label="Parola" required>
+<label><input type="checkbox" id="h" checked> Bu cihazda hatırla</label>
+<button id="b" type="submit">Aç</button>
+<div class="h" id="e" role="alert"></div>
+<div class="n" style="color:var(--g)">Danışan verileri bu sitede değil, cihazınızın tarayıcısında saklanır. Parolayı unutursanız yeni parola belirleyip paneli yeniden yayımlayın.</div>
+</form>
+<div class="k" id="y"><div style="font-size:34px">🌿</div><h1>Lalalık Paneli açılıyor…</h1></div>
+<script>
+(function () {
+  var S = {"surum":"2026.12.02c","tuz":"fnYyqJGDlDk7D0_lsJd7sQ","tur":600000,"iv":"Y6lmf5nh5LMmrOTw","sarili":"Qmt7bAC505zn8XaFTBDvZgQoMVtcVXKgE6Kc2MGpiD1L65GC2rLW5ovk3mKAvgcR"}, SAKLA = 'lala_site_k_v1', sc = crypto.subtle;
+  var $ = function (i) { return document.getElementById(i); };
+  var unb = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  var b64 = function (u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  function coz(Kb, buf) {
+    return sc.importKey('raw', unb(Kb), 'AES-GCM', false, ['decrypt']).then(function (k) {
+      var u = new Uint8Array(buf); return sc.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, k, u.slice(12));
+    }).then(function (d) { return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); });
+  }
+  window.__lalaSiteCoz = coz;
+  function goster(m) { $('y').style.display = 'none'; $('f').style.display = ''; $('e').textContent = m || ''; $('b').disabled = false; setTimeout(function () { try { $('p').focus(); } catch (x) {} }, 50); }
+  function ac(Kb, kalici) {
+    return fetch('panel.enc?v=' + encodeURIComponent(S.surum), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('indirilemedi'); return r.arrayBuffer(); })
+      .then(function (buf) { return coz(Kb, buf); })
+      .then(function (html) {
+        if (kalici) try { localStorage.setItem(SAKLA, Kb); } catch (x) {}
+        window.__lalaSiteK = Kb; window.__lalaSifreliSite = true;
+        try { sessionStorage.setItem('lala_site_oturum', Kb); } catch (x) {}
+        if (/!k=[A-Za-z0-9_-]+$/.test(location.hash)) history.replaceState(null, '', location.href.replace(/!k=[A-Za-z0-9_-]+$/, ''));
+        document.open(); document.write(html); document.close();
+        return true;
+      });
+  }
+  function parolaIle(p) {
+    return sc.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey'])
+      .then(function (h) { return sc.deriveKey({ name: 'PBKDF2', salt: unb(S.tuz), iterations: S.tur, hash: 'SHA-256' }, h, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
+      .then(function (k) { return sc.decrypt({ name: 'AES-GCM', iv: unb(S.iv) }, k, unb(S.sarili)); })
+      .then(function (K) { return b64(new Uint8Array(K)); });
+  }
+  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { document.body.innerHTML = '<div class="k"><h1>Tarayıcı desteklemiyor</h1><p>Bu panel güncel bir Chrome, Edge, Safari (16.4+) ya da Firefox gerektirir.</p></div>'; return; }
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault(); var p = $('p').value; if (!p) return;
+    $('b').disabled = true; $('e').textContent = 'Açılıyor…';
+    parolaIle(p).then(function (Kb) { return ac(Kb, $('h').checked); }, function () { goster('Parola yanlış.'); })
+      .catch(function (x) { goster(navigator.onLine === false ? 'İnternet yok ve panel bu cihazda daha önce kaydedilmemiş.' : 'Panel açılamadı: ' + (x && x.message || x)); });
+  });
+  var m = location.hash.match(/!k=([A-Za-z0-9_-]{20,})$/), sakli = null;
+  try { sakli = localStorage.getItem(SAKLA) || sessionStorage.getItem('lala_site_oturum'); } catch (x) {}
+  var aday = m ? m[1] : sakli;
+  if (!aday) { goster(''); return; }
+  ac(aday, false).catch(function () {
+    if (!m) try { localStorage.removeItem(SAKLA); sessionStorage.removeItem('lala_site_oturum'); } catch (x) {}
+    goster(m ? 'Bu bağlantı artık geçerli değil; yeni bağlantı isteyin ya da parolayla açın.' : '');
+  });
+})();
+</script>
+</body></html>

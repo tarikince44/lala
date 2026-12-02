@@ -1,0 +1,15 @@
+{
+  "name": "Lalalık Paneli",
+  "short_name": "Lalalık",
+  "description": "Lalalık Yolu & Mentörlük Paneli",
+  "lang": "tr",
+  "start_url": "./index.html#pano",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#14532d",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
