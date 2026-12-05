@@ -9,7 +9,9 @@
 <title>Mentörünüzden</title>
 <!-- Danışan sayfası (2026.12.05b): mentörün “Paylaşım sepeti”nden seçip gönderdiği içerik. İçerik bağlantının # sonrasında
      durur (sunucuya gitmez); bu sayfa panelin kodunu ve site anahtarını taşımaz, ağa hiçbir istek yapmaz (CSP connect yok).
-     Bağlantıdaki her metin textContent ile yazılır: biçimlendirme/HTML çalıştırılmaz. Yanıt taslağı yalnız bu cihazda tutulur. -->
+     Bağlantıdaki her metin textContent ile yazılır: biçimlendirme/HTML çalıştırılmaz. Yanıt taslağı yalnız bu cihazda tutulur.
+     2026.12.05c: tek tıkla gönderilen ölçek (puan danışana gösterilmez; yanıt LALA-SKA satırıyla döner, panel puanlar),
+     etkinlik alanları (0–10 seçim, sayı, onay kutusu). -->
 <style>
 :root{--bg:#f6f3ee;--kart:#fff;--yazi:#1f2937;--soluk:#6b7280;--ana:#0f766e;--ana2:#115e59;--cizgi:#e7e1d8;--vurgu:#fef6e4;--vurguc:#f3d9a4}
 @media (prefers-color-scheme:dark){:root{--bg:#14171a;--kart:#1d2125;--yazi:#e5e7eb;--soluk:#9ca3af;--ana:#2dd4bf;--ana2:#5eead4;--cizgi:#2d3338;--vurgu:#2a2418;--vurguc:#5c4a25}}
@@ -36,6 +38,18 @@ textarea:focus{outline:2px solid var(--ana);outline-offset:1px}
 .blok-h{font-weight:700;margin:12px 0 4px}
 .blok-li{margin:0 0 4px;padding-left:16px;position:relative;white-space:pre-wrap}
 .blok-li:before{content:"•";position:absolute;left:2px}
+.secim{display:flex;flex-direction:column;gap:6px;margin:4px 0 0}
+.secim.yatay{flex-direction:row;flex-wrap:wrap}
+.secim label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;padding:9px 12px;border:1px solid var(--cizgi);border-radius:10px;background:var(--bg);cursor:pointer;min-height:44px}
+.secim.yatay label{min-width:46px;justify-content:center;padding:9px 10px}
+.secim input{width:20px;height:20px;margin:0;accent-color:var(--ana);flex:0 0 auto}
+.secim.yatay input{position:absolute;opacity:0;pointer-events:none}
+.secim label:has(input:checked){border-color:var(--ana);outline:2px solid var(--ana);outline-offset:-1px;font-weight:600}
+.secim input:focus-visible+span{text-decoration:underline}
+input[type=number]{width:120px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--cizgi);border-radius:10px;padding:10px}
+.olcek-durum{font-size:13px;color:var(--soluk);margin:12px 0 0}
+.destek{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:10px;padding:10px 12px;margin:10px 0 0;white-space:pre-wrap}
+@media (prefers-color-scheme:dark){.destek{background:#2a1d10;border-color:#7c4a1a;color:#fed7aa}}
 .randevu{font-size:18px;font-weight:700;margin:0 0 10px}
 button,.dugme{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:600;border-radius:10px;padding:11px 16px;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);cursor:pointer;text-decoration:none;min-height:44px}
 button.ana{background:var(--ana);border-color:var(--ana);color:#fff}
@@ -77,7 +91,8 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
     'use strict';
     var SOZ = {
         tr: { baslik: 'Mentörünüzden', merhaba: 'Merhaba {ad}', alt: '{m} sizin için hazırladı · {t}', altM: 'Sizin için hazırlandı · {t}',
-            kissa: 'Kıssa', sorular: 'Tefekkür soruları', odev: 'Bu dönemin adımları', randevu: 'Görüşme', kagit: 'Çalışma kağıdı', mesk: 'Meşk', metin: 'Not', kriz: 'Zor anlar için',
+            kissa: 'Kıssa', sorular: 'Tefekkür soruları', odev: 'Bu dönemin adımları', randevu: 'Görüşme', kagit: 'Çalışma kağıdı', mesk: 'Meşk', metin: 'Not', kriz: 'Zor anlar için', olcek: 'Ölçek', arac: 'Etkinlik',
+            olcY: '{n}/{N} madde yanıtlandı', olcEksik: 'Yanıtlanmamış madde var; hepsini yanıtlarsanız mentörünüz sonucu daha doğru değerlendirir.', olcKr: '⚠️ Kritik maddeye olumlu yanıt', destek: 'Bunu paylaştığınız için teşekkürler. Kendinize zarar verme düşünceleri yoğunlaşırsa yalnız kalmayın; güvendiğiniz birine ve mentörünüze hemen haber verin.', acil: 'Acil durumda 112’yi arayın.',
             hikmet: 'Hikmet', yanitin: 'Yanıtınız (isteğe bağlı)', takvim: '📅 Takvime ekle',
             yBas: 'Mentörünüze yanıt', yAcik: 'Yazdıklarınız ve işaretledikleriniz tek bir mesajda toplanır. Siz göndermedikçe hiçbir yere gitmez.',
             yNot: 'Eklemek istediğiniz bir not', wa: '💬 WhatsApp ile gönder', paylas: '📤 Paylaş', kopyala: '📋 Kopyala',
@@ -89,7 +104,8 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             eski: 'Bu tarayıcı sıkıştırılmış bağlantıyı açamıyor. Telefonunuzun tarayıcısını güncelleyin ya da mentörünüzden metin olarak göndermesini isteyin.',
             yanitBas: '🕊️ Danışan Yanıtı — {ad}', kod: 'Kod', aktar: '👉 Mentörüm için tek tıkla aktarım:', yap: 'Yaptım', yapmadim: 'Henüz yapmadım', not: 'Not' },
         en: { baslik: 'From your mentor', merhaba: 'Hello {ad}', alt: 'Prepared for you by {m} · {t}', altM: 'Prepared for you · {t}',
-            kissa: 'Story', sorular: 'Reflection questions', odev: 'Steps for this period', randevu: 'Meeting', kagit: 'Worksheet', mesk: 'Meşk', metin: 'Note', kriz: 'For difficult moments',
+            kissa: 'Story', sorular: 'Reflection questions', odev: 'Steps for this period', randevu: 'Meeting', kagit: 'Worksheet', mesk: 'Meşk', metin: 'Note', kriz: 'For difficult moments', olcek: 'Questionnaire', arac: 'Activity',
+            olcY: '{n}/{N} items answered', olcEksik: 'Some items are unanswered; if you answer all of them your mentor can evaluate the result more accurately.', olcKr: '⚠️ Positive answer to a critical item', destek: 'Thank you for sharing this. If thoughts of harming yourself grow stronger, don’t stay alone; tell someone you trust and your mentor right away.', acil: 'In an emergency, call 112.',
             hikmet: 'Wisdom', yanitin: 'Your answer (optional)', takvim: '📅 Add to calendar',
             yBas: 'Reply to your mentor', yAcik: 'What you write and tick is gathered into one message. Nothing is sent unless you send it.',
             yNot: 'A note you would like to add', wa: '💬 Send via WhatsApp', paylas: '📤 Share', kopyala: '📋 Copy',
@@ -129,7 +145,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
     function taslakOku() { try { return JSON.parse(localStorage.getItem(TASLAK) || '{}') || {}; } catch (e) { return {}; } }
     function taslakYaz(o) { try { localStorage.setItem(TASLAK, JSON.stringify(o)); } catch (e) {} }
     var T0 = {};
-    function kaydet() { var o = {}; document.querySelectorAll('[data-y]').forEach(function (e) { o[e.dataset.y] = e.type === 'checkbox' ? (e.checked ? 1 : 0) : e.value; }); T0 = o; taslakYaz(o); }
+    function kaydet() { var o = {}, es = taslakOku(); if (es.__not) o.__not = es.__not; document.querySelectorAll('[data-y]').forEach(function (e) { if (e.type === 'radio') { if (e.checked) o[e.dataset.y] = e.value; return; } o[e.dataset.y] = e.type === 'checkbox' ? (e.checked ? 1 : 0) : e.value; }); T0 = o; taslakYaz(o); olcGuncelle(); }
     function ics(it) {
         var d = new Date(it.x); if (isNaN(d)) return;
         var z = function (x) { return x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }, b = new Date(d.getTime() + 60 * 60000);
@@ -137,7 +153,17 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         var txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lalalik//Danisan//TR', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@lalalik', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(d), 'DTEND:' + z(b), 'SUMMARY:' + kac(it.b || L.randevu), it.y ? 'DESCRIPTION:' + kac(it.y) : '', 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + kac(it.b || L.randevu), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
         var a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt); a.download = 'gorusme.ics'; document.body.appendChild(a); a.click(); a.remove();
     }
-    var IKON = { kissa: '📖', sorular: '🧭', odev: '✅', randevu: '🗓️', kagit: '📝', mesk: '🏠', metin: '💬', kriz: '🌿' };
+    var IKON = { kissa: '📖', sorular: '🧭', odev: '✅', randevu: '🗓️', kagit: '📝', mesk: '🏠', metin: '💬', kriz: '🌿', olcek: '📋', arac: '🧩' };
+    var OLC = [];  /* {o:anahtar, b:başlık, n:madde sayısı, kart} */
+    function secimGrubu(kap, ad, secenekler, ds, yatay) {
+        var g = el('div', 'secim' + (yatay ? ' yatay' : '')); g.setAttribute('role', 'radiogroup');
+        secenekler.forEach(function (sc, n) {
+            var lb = el('label'), r = el('input'); r.type = 'radio'; r.name = ad; r.value = String(sc[0]); r.id = ad + '_' + n; r.dataset.y = ad; r.dataset.l = str(String(sc[1]), 200);
+            Object.keys(ds).forEach(function (x) { r.dataset[x] = ds[x]; });
+            lb.appendChild(r); lb.appendChild(el('span', '', str(String(sc[1]), 200))); g.appendChild(lb);
+        });
+        kap.appendChild(g); return g;
+    }
     function ciz() {
         var C = $('icerik'), sayac = 0, cevapVar = false, tas = taslakOku();
         (P.i || []).slice(0, 40).forEach(function (it, i) {
@@ -155,9 +181,28 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
                 if (!Array.isArray(bl)) return; var t = bl[0], m = str(bl[1], 3000); if (!m) return;
                 if (t === 'h') kart.appendChild(el('p', 'blok-h', m));
                 else if (t === 'li') kart.appendChild(el('p', 'blok-li', m));
+                else if (t === 's' && Array.isArray(bl[2])) {  /* seçmeli alan: 0–10 ölçekleri, durum listeleri */
+                    var sw = el('div', 'soru'), sid = 'y' + i + 'd' + j, ops = bl[2].slice(0, 30).map(function (x) { return Array.isArray(x) ? x : [x, x]; });
+                    sw.appendChild(el('label', '', m)); secimGrubu(sw, sid, ops, { s: m, b: str(it.b, 300) || L[k] }, ops.every(function (x) { return String(x[1]).length <= 3; }));
+                    kart.appendChild(sw); cevapVar = true;
+                }
+                else if (t === 'y') { var nw = el('div', 'soru'), nid = 'y' + i + 'd' + j, nl = el('label', '', m), ni = el('input'); nl.htmlFor = nid; ni.type = 'number'; ni.min = '0'; ni.max = '100'; ni.inputMode = 'numeric'; ni.id = nid; ni.dataset.y = nid; ni.dataset.s = m; ni.dataset.b = str(it.b, 300) || L[k]; nw.appendChild(nl); nw.appendChild(ni); kart.appendChild(nw); cevapVar = true; }
+                else if (t === 'ck') { var cid = 'y' + i + 'd' + j, cr = el('label', 'is'), ccb = el('input'); ccb.type = 'checkbox'; ccb.id = cid; ccb.dataset.y = cid; ccb.dataset.s = m; ccb.dataset.b = str(it.b, 300) || L[k]; cr.appendChild(ccb); cr.appendChild(el('span', '', m)); kart.appendChild(cr); cevapVar = true; }
                 else if (t === 'f') { var w = el('div', 'soru'), id = 'y' + i + 'd' + j, lb = el('label', '', m), ta = el('textarea'); lb.htmlFor = id; ta.id = id; ta.dataset.y = id; ta.dataset.s = m; ta.dataset.b = str(it.b, 300); w.appendChild(lb); w.appendChild(ta); kart.appendChild(w); cevapVar = true; }
                 else kart.appendChild(el('p', '', m));
             });
+            if (k === 'olcek' && Array.isArray(it.q) && /^[a-z0-9_]{1,24}$/.test(String(it.o || ''))) {
+                var Q = it.q.slice(0, 80).filter(function (q) { return q && typeof q === 'object' && Array.isArray(q.c) && q.c.length; });
+                Q.forEach(function (q, j) {
+                    var w = el('div', 'soru'), ad = 'y' + i + 'q' + j, ops = q.c.slice(0, 12).filter(Array.isArray);
+                    w.appendChild(el('label', '', (j + 1) + '. ' + str(q.s, 1000)));
+                    secimGrubu(w, ad, ops, { s: str(q.s, 1000), b: str(it.b, 300) || L.olcek, oi: String(i), qj: String(j) }, false);
+                    if (q.kr) { var mn = Math.min.apply(null, ops.map(function (x) { return +x[0]; })), ds = el('div', 'destek gizli'); ds.textContent = L.destek + ' ' + (str(it.kc, 400) || L.acil); ds.dataset.kr = ad; ds.dataset.mn = String(mn); w.appendChild(ds); }
+                    kart.appendChild(w);
+                });
+                var od = el('p', 'olcek-durum'); kart.appendChild(od);
+                OLC.push({ o: String(it.o), b: str(it.b, 300) || L.olcek, i: i, n: Q.length, kart: kart, durum: od }); cevapVar = true;
+            }
             liste(it.s).forEach(function (q, j) {
                 var w = el('div', 'soru'), id = 'y' + i + 's' + j, lb = el('label', '', q), ta = el('textarea');
                 lb.htmlFor = id; ta.id = id; ta.placeholder = L.yanitin; ta.dataset.y = id; ta.dataset.s = q; ta.dataset.b = str(it.b, 300) || L[k];
@@ -170,20 +215,33 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             }
             C.appendChild(kart); sayac++;
         });
-        document.querySelectorAll('[data-y]').forEach(function (e) { var v = tas[e.dataset.y]; if (v != null) { if (e.type === 'checkbox') e.checked = !!v; else e.value = v; } e.addEventListener(e.type === 'checkbox' ? 'change' : 'input', kaydet); });
+        document.querySelectorAll('[data-y]').forEach(function (e) { var v = tas[e.dataset.y]; if (v != null) { if (e.type === 'radio') e.checked = String(v) === e.value; else if (e.type === 'checkbox') e.checked = !!v; else e.value = v; } e.addEventListener(e.type === 'checkbox' || e.type === 'radio' ? 'change' : 'input', kaydet); });
+        olcGuncelle();
         if (tas.__not) $('yanit-not').value = tas.__not;
         $('yanit-not').addEventListener('input', function () { var o = taslakOku(); o.__not = this.value; taslakYaz(o); });
         $('yanit-kart').classList.remove('gizli');
         if (!sayac) C.appendChild(el('div', 'hata', L.hata));
     }
+    function olcCevap(x) { var a = []; for (var j = 0; j < x.n; j++) { var r = document.querySelector('input[name="y' + x.i + 'q' + j + '"]:checked'); a.push(r ? r.value : ''); } return a; }
+    function olcGuncelle() {
+        document.querySelectorAll('.destek[data-kr]').forEach(function (d) { var r = document.querySelector('input[name="' + d.dataset.kr + '"]:checked'); d.classList.toggle('gizli', !(r && +r.value > +d.dataset.mn)); });
+        OLC.forEach(function (x) { var a = olcCevap(x), n = a.filter(function (v) { return v !== ''; }).length; x.durum.textContent = f(L.olcY, { n: n, N: x.n }) + (n && n < x.n ? ' · ' + L.olcEksik : ''); });
+    }
     function yanitMetni() {
         var sat = [f(L.yanitBas, { ad: P.n || '' }), L.kod + ': ' + (P.r || '-') + ' · ' + new Date().toLocaleDateString(L === SOZ.en ? 'en-GB' : 'tr-TR'), ''], sonB = null, dolu = false;
         document.querySelectorAll('[data-y]').forEach(function (e) {
             var b = e.dataset.b || '';
+            if (e.type === 'radio') { if (!e.checked || e.dataset.oi != null) return; if (b !== sonB) { sat.push('', '▸ ' + b); sonB = b; } sat.push('• ' + e.dataset.s, '  ↳ ' + e.dataset.l); dolu = true; return; }
             if (e.type === 'checkbox') { if (b !== sonB) { sat.push('', '▸ ' + b); sonB = b; } sat.push((e.checked ? '✅ ' : '⬜ ') + e.dataset.s); if (e.checked) dolu = true; return; }
             var v = e.value.trim(); if (!v) return;
             if (b !== sonB) { sat.push('', '▸ ' + b); sonB = b; }
             sat.push('• ' + e.dataset.s, '  ↳ ' + v.replace(/\n/g, '\n    ')); dolu = true;
+        });
+        /* Ölçek: puan danışana gösterilmez; mentörün paneli LALA-SKA satırından kendi koduyla puanlar */
+        OLC.forEach(function (x) {
+            var a = olcCevap(x), y = a.filter(function (v) { return v !== ''; }).length; if (!y) return;
+            var kr = Array.prototype.some.call(x.kart.querySelectorAll('.destek[data-kr]'), function (d) { return !d.classList.contains('gizli'); });
+            sat.push('', '▸ 📋 ' + x.b, f(L.olcY, { n: y, N: x.n }) + (kr ? ' · ' + L.olcKr : ''), 'LALA-SKA:' + x.o + ':' + a.join(',')); dolu = true;
         });
         var n = $('yanit-not').value.trim(); if (n) { sat.push('', '💬 ' + L.not + ': ' + n); dolu = true; }
         return { metin: sat.join('\n').replace(/\n{3,}/g, '\n\n'), dolu: dolu };
@@ -233,7 +291,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
     $('d-kopyala').onclick = function () { ekliMesaj().then(function (m) { if (m) kopyala(m); }); };
     $('d-temizle').onclick = function () {
         try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('lala_dp_taslak::') === 0) localStorage.removeItem(k); }); } catch (e) {}
-        document.querySelectorAll('[data-y]').forEach(function (e) { if (e.type === 'checkbox') e.checked = false; else e.value = ''; }); $('yanit-not').value = ''; durum(L.silindi);
+        document.querySelectorAll('[data-y]').forEach(function (e) { if (e.type === 'checkbox' || e.type === 'radio') e.checked = false; else e.value = ''; }); $('yanit-not').value = ''; olcGuncelle(); durum(L.silindi);
     };
     baslat();
     window.addEventListener('hashchange', function () { location.reload(); });
