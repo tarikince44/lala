@@ -109,7 +109,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             cHata: 'Canlı bağlantı kurulamadı. Mentörünüzden yeni bir kod göstermesini isteyin.', cGonder: '📡 Gönder', cGitti: '✅ Mentörünüze ulaştı', cGidiyor: 'Gönderiliyor…', cBos: 'Önce bir yanıt verin.', cBekle: 'Mentörünüzün göndereceklerini bekliyorsunuz…',
             ag: 'İçerik indirilemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin; sorun sürerse mentörünüzden bağlantıyı yeniden göndermesini isteyin.',
             eski: 'Bu tarayıcı sıkıştırılmış bağlantıyı açamıyor. Telefonunuzun tarayıcısını güncelleyin ya da mentörünüzden metin olarak göndermesini isteyin.',
-            yanitBas: '🕊️ Danışan Yanıtı — {ad}', kod: 'Kod', aktar: '👉 Mentörüm için tek tıkla aktarım:', yap: 'Yaptım', yapmadim: 'Henüz yapmadım', not: 'Not' },
+            yanitBas: '🕊️ Danışan Yanıtı — {ad}', kod: 'Kod', aktar: '👉 Mentörüm için tek tıkla aktarım:', sifreli: '🔒 Lala yanıtı (şifreli) — içeriği yalnız mentörünüzün paneli açar.', sifreHata: 'Yanıt şifrelenemedi; tarayıcınızı güncelleyip yeniden deneyin.', yap: 'Yaptım', yapmadim: 'Henüz yapmadım', not: 'Not' },
         en: { baslik: 'From your mentor', merhaba: 'Hello {ad}', alt: 'Prepared for you by {m} · {t}', altM: 'Prepared for you · {t}',
             kissa: 'Story', sorular: 'Reflection questions', odev: 'Steps for this period', randevu: 'Meeting', kagit: 'Worksheet', mesk: 'Meşk', metin: 'Note', kriz: 'For difficult moments', olcek: 'Questionnaire', arac: 'Activity',
             olcY: '{n}/{N} items answered', olcEksik: 'Some items are unanswered; if you answer all of them your mentor can evaluate the result more accurately.', olcKr: '⚠️ Positive answer to a critical item', destek: 'Thank you for sharing this. If thoughts of harming yourself grow stronger, don’t stay alone; tell someone you trust and your mentor right away.', acil: 'In an emergency, call 112.',
@@ -126,7 +126,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             cHata: 'The live connection could not be set up. Ask your mentor to show a new code.', cGonder: '📡 Send', cGitti: '✅ Delivered to your mentor', cGidiyor: 'Sending…', cBos: 'Answer something first.', cBekle: 'Waiting for what your mentor sends…',
             ag: 'The content could not be downloaded. Check your internet connection and reload the page; if it keeps happening, ask your mentor to send the link again.',
             eski: 'This browser cannot open the compressed link. Update your phone’s browser or ask your mentor to send it as text.',
-            yanitBas: '🕊️ Client Reply — {ad}', kod: 'Code', aktar: '👉 One-tap import for my mentor:', yap: 'Done', yapmadim: 'Not yet', not: 'Note' }
+            yanitBas: '🕊️ Client Reply — {ad}', kod: 'Code', aktar: '👉 One-tap import for my mentor:', sifreli: '🔒 Lala reply (encrypted) — only your mentor’s panel can open it.', sifreHata: 'The reply could not be encrypted; update your browser and try again.', yap: 'Done', yapmadim: 'Not yet', not: 'Note' }
     };
     var $ = function (id) { return document.getElementById(id); };
     var L = SOZ.tr, P = null, TASLAK = '';
@@ -284,9 +284,29 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         var n = kartI == null ? $('yanit-not').value.trim() : ''; if (n) { sat.push('', '💬 ' + L.not + ': ' + n); dolu = true; }
         return { metin: sat.join('\n').replace(/\n{3,}/g, '\n\n'), dolu: dolu };
     }
+    /* Şifreli yanıt (05i): bağlantıda mentörün herkese açık anahtarı (p) varsa yanıt düz metin gitmez; yalnız mentörün paneli çözer.
+       Şifreleme panelin 0034a parçasıyla aynı: ECDH P-256 (geçici anahtar) → SHA-256('lala-z1'+ortak sır) → AES-GCM, içerik deflate-raw. */
+    function zB64(u) { var s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function zB64d(v) { v = String(v).replace(/-/g, '+').replace(/_/g, '/'); while (v.length % 4) v += '='; var h = atob(v), u = new Uint8Array(h.length); for (var i = 0; i < h.length; i++) u[i] = h.charCodeAt(i); return u; }
+    function zBirlestir(L) { var n = 0; L.forEach(function (x) { n += x.length; }); var u = new Uint8Array(n), o = 0; L.forEach(function (x) { u.set(x, o); o += x.length; }); return u; }
+    function yanitSifrele(pub, metin) {
+        var EC = { name: 'ECDH', namedCurve: 'P-256' }, pr = zB64d(pub), dig = function (u) { return crypto.subtle.digest('SHA-256', u).then(function (b) { return new Uint8Array(b); }); };
+        var z = new Response(new Blob([new TextEncoder().encode(metin)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+        return Promise.all([crypto.subtle.importKey('raw', pr, EC, false, []), crypto.subtle.generateKey(EC, true, ['deriveBits']), dig(pr), z]).then(function (r) {
+            return Promise.all([crypto.subtle.deriveBits({ name: 'ECDH', public: r[0] }, r[1].privateKey, 256), crypto.subtle.exportKey('raw', r[1].publicKey)]).then(function (d) {
+                var iv = crypto.getRandomValues(new Uint8Array(12));
+                return dig(zBirlestir([new TextEncoder().encode('lala-z1'), new Uint8Array(d[0])])).then(function (h) { return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt']); })
+                    .then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, r[3]); })
+                    .then(function (ct) { return 'e' + zB64(zBirlestir([new Uint8Array([1]), r[2].slice(0, 4), new Uint8Array(d[1]), iv, new Uint8Array(ct)])); });
+            });
+        });
+    }
     function ekliMesaj() {
         var Y = yanitMetni(); if (!Y.dolu) { durum(L.bos); return Promise.resolve(null); }
         var g = typeof P.g === 'string' && /^https:\/\/[^\s#]+$/.test(P.g) ? P.g : '';
+        if (P.p && window.crypto && crypto.subtle && window.CompressionStream) {
+            return yanitSifrele(P.p, Y.metin).then(function (e) { return L.sifreli + '\n' + (g ? L.aktar + '\n' + g + '#portal-geri=' + e : 'LALA-Z1:' + e); }, function () { durum(L.sifreHata); return null; });
+        }
         if (!g) return Promise.resolve(Y.metin);
         return sikistir(Y.metin).then(function (kod) { return Y.metin + '\n\n' + L.aktar + '\n' + g + '#portal-geri=' + kod; });
     }
@@ -297,7 +317,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         eskiKopya(m); bitti(); return Promise.resolve();
     }
     function eskiKopya(m) { var t = el('textarea'); t.value = m; t.style.cssText = 'position:fixed;top:-1000px'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
-    /* Kısa bağlantı (05d): #c=<anahtar>[.<anahtar>…]&n=&m=&r=&g=&kc=&l= — içerik k/ klasöründeki şifreli dosyadan okunur;
+    /* Kısa bağlantı (05d): #c=<anahtar>[.<anahtar>…]&n=&m=&r=&g=&kc=&l=&y= (y: yanıtın şifreleneceği anahtar, 05i) — içerik k/ klasöründeki şifreli dosyadan okunur;
        dosya adı ve AES anahtarı bağlantıdaki anahtardan türetilir (panelde 0393zb kisaPaket ile aynı). */
     function hex(u) { return Array.prototype.map.call(u, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
     function sha(x) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)).then(function (b) { return new Uint8Array(b); }); }
@@ -317,7 +337,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         var dizin = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
         return Promise.all(T.map(katalogOge)).catch(function () { throw new Error('ag'); }).then(function (I) {
             if (q.kc) I.forEach(function (o) { if (o && o.k === 'olcek') o.kc = q.kc; });
-            return JSON.stringify({ n: q.n || '', m: q.m || '', r: q.r || '', g: q.g || (/^https:\/\//.test(dizin) ? dizin : ''), t: new Date().toISOString(), l: q.l === 'en' ? 'en' : 'tr', i: I });
+            return JSON.stringify({ p: q.y || '', n: q.n || '', m: q.m || '', r: q.r || '', g: q.g || (/^https:\/\//.test(dizin) ? dizin : ''), t: new Date().toISOString(), l: q.l === 'en' ? 'en' : 'tr', i: I });
         });
     }
     /* ---------- Canlı seans (05f): #canli=<sıkıştırılmış SDP teklifi> ----------
@@ -461,7 +481,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         TASLAK = 'lala_dp_taslak::' + m[1].slice(0, 16) + m[1].length;
         (m[0].replace(/^&/, '').charAt(0) === 'c' ? kisaCoz(h) : coz(m[1])).then(function (txt) {
             var o = JSON.parse(txt); if (!o || typeof o !== 'object' || !Array.isArray(o.i)) throw new Error('bicim');
-            P = { n: str(o.n, 60), m: str(o.m, 80), r: str(o.r, 24), g: str(o.g, 400), t: str(o.t, 40), i: o.i };
+            P = { n: str(o.n, 60), m: str(o.m, 80), r: str(o.r, 24), g: str(o.g, 400), t: str(o.t, 40), i: o.i, p: /^[A-Za-z0-9_-]{87}$/.test(o.p || '') ? o.p : '' };
             if (o.l === 'en') { L = SOZ.en; document.documentElement.lang = 'en'; yaziKoy(); }
             $('baslik').textContent = P.n ? f(L.merhaba, { ad: P.n }) : L.baslik;
             $('alt').textContent = f(P.m ? L.alt : L.altM, { m: P.m, t: tarihYaz(P.t || Date.now()) });
