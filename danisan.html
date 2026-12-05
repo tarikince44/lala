@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Mentörünüzden</title>
 <!-- Danışan sayfası (2026.12.05b): mentörün “Paylaşım sepeti”nden seçip gönderdiği içerik. İçerik bağlantının # sonrasında
-     durur (sunucuya gitmez); bu sayfa panelin kodunu ve site anahtarını taşımaz, ağa hiçbir istek yapmaz (CSP connect yok).
+     durur (sunucuya gitmez); bu sayfa panelin kodunu ve site anahtarını taşımaz, ağa istek yapmaz (CSP connect-src 'self'): tek istisna kısa bağlantıda (05d) içeriğin aynı sitedeki şifreli k/ dosyasından indirilmesidir.
      Bağlantıdaki her metin textContent ile yazılır: biçimlendirme/HTML çalıştırılmaz. Yanıt taslağı yalnız bu cihazda tutulur.
      2026.12.05c: tek tıkla gönderilen ölçek (puan danışana gösterilmez; yanıt LALA-SKA satırıyla döner, panel puanlar),
      etkinlik alanları (0–10 seçim, sayı, onay kutusu). -->
@@ -101,6 +101,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             altNot: 'Bu sayfa yalnızca mentörünüzün seçip gönderdiği içeriği gösterir. Yazdığınız yanıtlar siz gönderene kadar yalnızca bu cihazda kalır.',
             temizle: 'Yanıtlarımı bu cihazdan sil', silindi: 'Bu cihazdaki yanıtlarınız silindi.',
             hata: 'Bu bağlantı açılamadı. Mesajın tamamı kopyalanmamış olabilir; mentörünüzden bağlantıyı yeniden göndermesini isteyin.',
+            ag: 'İçerik indirilemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin; sorun sürerse mentörünüzden bağlantıyı yeniden göndermesini isteyin.',
             eski: 'Bu tarayıcı sıkıştırılmış bağlantıyı açamıyor. Telefonunuzun tarayıcısını güncelleyin ya da mentörünüzden metin olarak göndermesini isteyin.',
             yanitBas: '🕊️ Danışan Yanıtı — {ad}', kod: 'Kod', aktar: '👉 Mentörüm için tek tıkla aktarım:', yap: 'Yaptım', yapmadim: 'Henüz yapmadım', not: 'Not' },
         en: { baslik: 'From your mentor', merhaba: 'Hello {ad}', alt: 'Prepared for you by {m} · {t}', altM: 'Prepared for you · {t}',
@@ -114,6 +115,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             altNot: 'This page shows only what your mentor chose to send you. Your answers stay on this device until you send them.',
             temizle: 'Delete my answers from this device', silindi: 'Your answers on this device were deleted.',
             hata: 'This link could not be opened. The message may not have been copied in full; ask your mentor to send the link again.',
+            ag: 'The content could not be downloaded. Check your internet connection and reload the page; if it keeps happening, ask your mentor to send the link again.',
             eski: 'This browser cannot open the compressed link. Update your phone’s browser or ask your mentor to send it as text.',
             yanitBas: '🕊️ Client Reply — {ad}', kod: 'Code', aktar: '👉 One-tap import for my mentor:', yap: 'Done', yapmadim: 'Not yet', not: 'Note' }
     };
@@ -259,13 +261,36 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         eskiKopya(m); bitti(); return Promise.resolve();
     }
     function eskiKopya(m) { var t = el('textarea'); t.value = m; t.style.cssText = 'position:fixed;top:-1000px'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+    /* Kısa bağlantı (05d): #c=<anahtar>[.<anahtar>…]&n=&m=&r=&g=&kc=&l= — içerik k/ klasöründeki şifreli dosyadan okunur;
+       dosya adı ve AES anahtarı bağlantıdaki anahtardan türetilir (panelde 0393zb kisaPaket ile aynı). */
+    function hex(u) { return Array.prototype.map.call(u, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+    function sha(x) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)).then(function (b) { return new Uint8Array(b); }); }
+    function katalogOge(token) {
+        return Promise.all([sha('lala-k1:' + token), sha('lala-k1-anahtar:' + token)]).then(function (h) {
+            return Promise.all([fetch('k/' + hex(h[0]).slice(0, 24)).then(function (r) { if (!r.ok) throw new Error('yok'); return r.arrayBuffer(); }),
+                crypto.subtle.importKey('raw', h[1], 'AES-GCM', false, ['decrypt'])]);
+        }).then(function (r) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(12) }, r[1], r[0]); })
+          .then(function (z) { return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); })
+          .then(function (t) { return JSON.parse(t); });
+    }
+    function kisaCoz(h) {
+        var q = {}; h.split('&').forEach(function (x) { var i = x.indexOf('='); if (i > 0) { try { q[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
+        if (!window.crypto || !crypto.subtle || !window.DecompressionStream) return Promise.reject(new Error('eski'));
+        var T = String(q.c || '').split('.').filter(function (t) { return /^[A-Za-z0-9_-]{16}$/.test(t); }).slice(0, 8);
+        if (!T.length) return Promise.reject(new Error('bicim'));
+        var dizin = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+        return Promise.all(T.map(katalogOge)).catch(function () { throw new Error('ag'); }).then(function (I) {
+            if (q.kc) I.forEach(function (o) { if (o && o.k === 'olcek') o.kc = q.kc; });
+            return JSON.stringify({ n: q.n || '', m: q.m || '', r: q.r || '', g: q.g || (/^https:\/\//.test(dizin) ? dizin : ''), t: new Date().toISOString(), l: q.l === 'en' ? 'en' : 'tr', i: I });
+        });
+    }
     function baslat() {
-        var h = location.hash.replace(/^#/, ''), m = h.match(/(?:^|&)p=([A-Za-z0-9_-]+)/);
+        var h = location.hash.replace(/^#/, ''), m = h.match(/(?:^|&)p=([A-Za-z0-9_-]+)/) || h.match(/(?:^|&)c=([A-Za-z0-9_.-]+)/);
         var dil = (h.match(/(?:^|&)l=(en|tr)/) || [])[1]; if (dil === 'en') { L = SOZ.en; document.documentElement.lang = 'en'; }
         yaziKoy();
         if (!m) { $('icerik').appendChild(el('div', 'hata', L.hata)); return; }
         TASLAK = 'lala_dp_taslak::' + m[1].slice(0, 16) + m[1].length;
-        coz(m[1]).then(function (txt) {
+        (m[0].replace(/^&/, '').charAt(0) === 'c' ? kisaCoz(h) : coz(m[1])).then(function (txt) {
             var o = JSON.parse(txt); if (!o || typeof o !== 'object' || !Array.isArray(o.i)) throw new Error('bicim');
             P = { n: str(o.n, 60), m: str(o.m, 80), r: str(o.r, 24), g: str(o.g, 400), t: str(o.t, 40), i: o.i };
             if (o.l === 'en') { L = SOZ.en; document.documentElement.lang = 'en'; yaziKoy(); }
@@ -273,7 +298,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             $('alt').textContent = f(P.m ? L.alt : L.altM, { m: P.m, t: tarihYaz(P.t || Date.now()) });
             document.title = L.baslik;
             ciz();
-        }).catch(function (e) { $('icerik').appendChild(el('div', 'hata', e && e.message === 'eski' ? L.eski : L.hata)); });
+        }).catch(function (e) { $('icerik').appendChild(el('div', 'hata', e && e.message === 'eski' ? L.eski : e && e.message === 'ag' ? L.ag : L.hata)); });
     }
     function yaziKoy() {
         $('baslik').textContent = L.baslik; $('yanit-baslik').textContent = L.yBas; $('yanit-aciklama').textContent = L.yAcik; $('yanit-not-et').textContent = L.yNot;
