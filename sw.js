@@ -2,7 +2,7 @@
    Panel önce ağdan (güncel sürüm) istenir. Ağ 4 saniyede cevap vermezse ya da hiç yoksa
    son kaydedilen kopya açılır; ağdan gelen yeni sürüm arka planda önbelleğe yazılır.
    Danışan verileri bu önbelleğe girmez: veriler tarayıcının yerel deposunda kalır. */
-var SURUM = 'lalalik-v4';
+var SURUM = 'lalalik-v5';
 var KABUK = ['./', './index.html', './manifest.webmanifest', './ikon-192.png', './ikon-512.png'];
 var BEKLE_MS = 4000;
 
@@ -19,7 +19,9 @@ self.addEventListener('activate', function (e) {
 function anahtar(r) {
     /* Sayfa isteklerinin hepsi aynı kopyayı paylaşır (./ ile ./index.html aynı dosya). Diğer istekler sorgu kısmı
        atılarak saklanır: “surum.json?t=…” gibi her seferinde değişen adresler önbellekte birikmez. */
-    return r.mode === 'navigate' ? './index.html' : r.url.split('#')[0].split('?')[0];
+    /* Danışan sayfası (danisan.html) panelin kopyasının yerine yazılmasın: kendi adresiyle saklanır */
+    var yol = r.url.split('#')[0].split('?')[0];
+    return r.mode === 'navigate' && !/\/danisan\.html$/.test(yol) ? './index.html' : yol;
 }
 
 self.addEventListener('fetch', function (e) {
