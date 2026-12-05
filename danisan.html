@@ -78,6 +78,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
     <p id="yanit-aciklama"></p>
     <div class="soru"><label for="yanit-not" id="yanit-not-et"></label><textarea id="yanit-not"></textarea></div>
     <div class="dugmeler">
+      <button type="button" class="ana gizli" id="d-uyg"></button>
       <button type="button" class="ana" id="d-whatsapp"></button>
       <button type="button" id="d-paylas"></button>
       <button type="button" id="d-kopyala"></button>
@@ -109,6 +110,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             cHata: 'Canlı bağlantı kurulamadı. Mentörünüzden yeni bir kod göstermesini isteyin.', cGonder: '📡 Gönder', cGitti: '✅ Mentörünüze ulaştı', cGidiyor: 'Gönderiliyor…', cBos: 'Önce bir yanıt verin.', cBekle: 'Mentörünüzün göndereceklerini bekliyorsunuz…',
             ag: 'İçerik indirilemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin; sorun sürerse mentörünüzden bağlantıyı yeniden göndermesini isteyin.',
             eski: 'Bu tarayıcı sıkıştırılmış bağlantıyı açamıyor. Telefonunuzun tarayıcısını güncelleyin ya da mentörünüzden metin olarak göndermesini isteyin.',
+            uyg: '📲 Mentörüme gönder', uygTamam: '✅ Gönderildi. Mentörünüz uygulamadan görecek.', uygKuyruk: '📶 İnternet yok; yanıt bu telefonda bekliyor, bağlantı gelince kendiliğinden gönderilecek.', uygHata: 'Gönderilemedi: {h}', uygAlt: 'Yanıtınız uygulama üzerinden doğrudan mentörünüze gider.',
             yanitBas: '🕊️ Danışan Yanıtı — {ad}', kod: 'Kod', aktar: '👉 Mentörüm için tek tıkla aktarım:', sifreli: '🔒 Lala yanıtı (şifreli) — içeriği yalnız mentörünüzün paneli açar.', sifreHata: 'Yanıt şifrelenemedi; tarayıcınızı güncelleyip yeniden deneyin.', yap: 'Yaptım', yapmadim: 'Henüz yapmadım', not: 'Not' },
         en: { baslik: 'From your mentor', merhaba: 'Hello {ad}', alt: 'Prepared for you by {m} · {t}', altM: 'Prepared for you · {t}',
             kissa: 'Story', sorular: 'Reflection questions', odev: 'Steps for this period', randevu: 'Meeting', kagit: 'Worksheet', mesk: 'Meşk', metin: 'Note', kriz: 'For difficult moments', olcek: 'Questionnaire', arac: 'Activity',
@@ -126,6 +128,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             cHata: 'The live connection could not be set up. Ask your mentor to show a new code.', cGonder: '📡 Send', cGitti: '✅ Delivered to your mentor', cGidiyor: 'Sending…', cBos: 'Answer something first.', cBekle: 'Waiting for what your mentor sends…',
             ag: 'The content could not be downloaded. Check your internet connection and reload the page; if it keeps happening, ask your mentor to send the link again.',
             eski: 'This browser cannot open the compressed link. Update your phone’s browser or ask your mentor to send it as text.',
+            uyg: '📲 Send to my mentor', uygTamam: '✅ Sent. Your mentor will see it in the app.', uygKuyruk: '📶 No internet; the reply is waiting on this phone and will be sent automatically when connected.', uygHata: 'Could not send: {h}', uygAlt: 'Your reply goes straight to your mentor through the app.',
             yanitBas: '🕊️ Client Reply — {ad}', kod: 'Code', aktar: '👉 One-tap import for my mentor:', sifreli: '🔒 Lala reply (encrypted) — only your mentor’s panel can open it.', sifreHata: 'The reply could not be encrypted; update your browser and try again.', yap: 'Done', yapmadim: 'Not yet', not: 'Note' }
     };
     var $ = function (id) { return document.getElementById(id); };
@@ -493,6 +496,19 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         $('baslik').textContent = L.baslik; $('yanit-baslik').textContent = L.yBas; $('yanit-aciklama').textContent = L.yAcik; $('yanit-not-et').textContent = L.yNot;
         $('d-whatsapp').textContent = L.wa; $('d-paylas').textContent = L.paylas; $('d-kopyala').textContent = L.kopyala; $('alt-not').textContent = L.altNot; $('d-temizle').textContent = L.temizle;
         if (!navigator.share) $('d-paylas').classList.add('gizli');
+        if (typeof UYG !== 'undefined' && UYG) { $('d-uyg').textContent = L.uyg; $('alt-not').textContent = L.uygAlt; }
+    }
+    /* Danışan uygulaması (Faz 2): sayfa uygulamanın içinde (aynı köken, çerçeve) açıldıysa yanıt WhatsApp yerine sunucu üzerinden gider */
+    var UYG = (function () { try { return window.parent !== window && window.parent.location.origin === location.origin && window.parent.lalaUygulama ? window.parent.lalaUygulama : null; } catch (e) { return null; } })();
+    if (UYG) {
+        $('d-uyg').textContent = L.uyg; $('d-uyg').classList.remove('gizli');
+        ['d-whatsapp', 'd-paylas', 'd-kopyala'].forEach(function (i) { $(i).classList.add('gizli'); });
+        $('alt-not').textContent = L.uygAlt;
+        $('d-uyg').onclick = function () {
+            var Y = yanitMetni(); if (!Y.dolu) { durum(L.bos); return; }
+            var b = this; b.disabled = true;
+            Promise.resolve(UYG.yanit(Y.metin)).then(function (r) { durum(r && r.kuyruk ? L.uygKuyruk : L.uygTamam); }, function (e) { durum(f(L.uygHata, { h: (e && e.message) || e })); }).then(function () { b.disabled = false; });
+        };
     }
     $('d-whatsapp').onclick = function () {
         ekliMesaj().then(function (m) {
