@@ -2,7 +2,8 @@
    Panel önce ağdan (güncel sürüm) istenir. Ağ 4 saniyede cevap vermezse ya da hiç yoksa
    son kaydedilen kopya açılır; ağdan gelen yeni sürüm arka planda önbelleğe yazılır.
    Danışan verileri bu önbelleğe girmez: veriler tarayıcının yerel deposunda kalır. */
-var SURUM = 'lalalik-v5';
+/* 2026.12.06w: v6. Aynı kökendeki danışan uygulamasının (lala-uyg-*) önbellekleri artık silinmiyor. */
+var SURUM = 'lalalik-v6';
 var KABUK = ['./', './index.html', './manifest.webmanifest', './ikon-192.png', './ikon-512.png'];
 var BEKLE_MS = 4000;
 
@@ -12,7 +13,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
     e.waitUntil(caches.keys().then(function (ks) {
-        return Promise.all(ks.filter(function (k) { return k !== SURUM; }).map(function (k) { return caches.delete(k); }));
+        return Promise.all(ks.filter(function (k) { return k.indexOf('lalalik-') === 0 && k !== SURUM; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); }));
 });
 

@@ -102,7 +102,11 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             yNot: 'Eklemek istediğiniz bir not', wa: '💬 WhatsApp ile gönder', paylas: '📤 Paylaş', kopyala: '📋 Kopyala',
             kopyalandi: 'Mesaj kopyalandı. WhatsApp ya da e-postaya yapıştırabilirsiniz.', bos: 'Henüz bir şey yazmadınız; yine de göndermek isterseniz notunuzu yazın.',
             uzun: 'Mesaj WhatsApp bağlantısı için uzun; kopyalandı. WhatsApp’ı açıp yapıştırın.',
-            altNot: 'Bu sayfa yalnızca mentörünüzün seçip gönderdiği içeriği gösterir. Yazdığınız yanıtlar siz gönderene kadar yalnızca bu cihazda kalır.',
+            /* 2026.12.06w: taslak süreleri, şifresiz gönderim onayı, canlı seansta IP bilgilendirmesi */
+            altNot: 'Bu sayfa yalnızca mentörünüzün seçip gönderdiği içeriği gösterir. Yazdığınız yanıtlar siz gönderene kadar yalnızca bu cihazda kalır. Gönderdikleriniz 24 saat, göndermedikleriniz 30 gün geçince, böyle bir sayfa yeniden açıldığında bu cihazdan silinir.',
+            onceG: 'Bu yanıtlar için {t} tarihinde gönderme adımına geçtiniz. Mesajı yolladıysanız “{d}” düğmesiyle silebilirsiniz; yollamadıysanız yeniden gönderin.', kopyaOlmadi: 'Mesaj kopyalanamadı. Başka bir gönderme düğmesini deneyin; yanıtlarınız bu cihazda duruyor.',
+            duzSor: '⚠️ Bu tarayıcı yanıtınızı şifreleyemiyor. Yine de gönderirseniz yanıtlarınız mesajda açık yazıyla yer alır; mesajı gören herkes okuyabilir. Şifreli göndermek için tarayıcınızı güncelleyip bağlantıyı yeniden açabilirsiniz.', duzEvet: 'Şifresiz gönder', duzHayir: 'Vazgeç', duzVaz: 'Gönderilmedi. Yanıtlarınız bu cihazda duruyor.',
+            cOnay: 'Katılmadan önce: iki cihazın birbirini bulabilmesi için tarayıcınız Google’ın bağlantı sunucusuna (stun.l.google.com) sorar; Google bu sırada IP adresinizi görür. IP adresiniz mentörünüzün bilgisayarına da iletilir. Yazdıklarınız ve size gönderilen içerik Google’a gitmez; iki cihaz arasında şifreli taşınır.', cKatil: '📡 Katıl',
             temizle: 'Yanıtlarımı bu cihazdan sil', silindi: 'Bu cihazdaki yanıtlarınız silindi.',
             hata: 'Bu bağlantı açılamadı. Mesajın tamamı kopyalanmamış olabilir; mentörünüzden bağlantıyı yeniden göndermesini isteyin.',
             canli: '📡 Canlı seans', cBag: 'Bağlanıyor…', cKod: 'Bu kodu mentörünüzün bilgisayar kamerasına gösterin.', cKodAlt: 'Kamera kullanılamıyorsa kodu kopyalayıp mentörünüze gönderin.', cKopyala: '📋 Kodu kopyala',
@@ -120,7 +124,10 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             yNot: 'A note you would like to add', wa: '💬 Send via WhatsApp', paylas: '📤 Share', kopyala: '📋 Copy',
             kopyalandi: 'Message copied. You can paste it into WhatsApp or email.', bos: 'You haven’t written anything yet; if you still want to send, write a note.',
             uzun: 'The message is too long for a WhatsApp link; it has been copied. Open WhatsApp and paste it.',
-            altNot: 'This page shows only what your mentor chose to send you. Your answers stay on this device until you send them.',
+            altNot: 'This page shows only what your mentor chose to send you. Your answers stay on this device until you send them. Answers you sent are deleted from this device after 24 hours, and unsent ones after 30 days, the next time a page like this is opened.',
+            onceG: 'You started sending these answers on {t}. If you sent the message, you can delete them with “{d}”; if not, send them again.', kopyaOlmadi: 'The message could not be copied. Try another send button; your answers are still on this device.',
+            duzSor: '⚠️ This browser cannot encrypt your reply. If you send it anyway, your answers will be readable text in the message, and anyone who sees the message can read them. To send it encrypted, update your browser and open the link again.', duzEvet: 'Send unencrypted', duzHayir: 'Cancel', duzVaz: 'Not sent. Your answers are still on this device.',
+            cOnay: 'Before you join: so that the two devices can find each other, your browser contacts Google’s connection server (stun.l.google.com), and Google sees your IP address when it does. Your IP address is also passed to your mentor’s computer. What you write and what is sent to you does not go to Google; it travels encrypted between the two devices.', cKatil: '📡 Join',
             temizle: 'Delete my answers from this device', silindi: 'Your answers on this device were deleted.',
             hata: 'This link could not be opened. The message may not have been copied in full; ask your mentor to send the link again.',
             canli: '📡 Live session', cBag: 'Connecting…', cKod: 'Show this code to your mentor’s computer camera.', cKodAlt: 'If the camera cannot be used, copy the code and send it to your mentor.', cKopyala: '📋 Copy the code',
@@ -157,7 +164,24 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         try { return d.toLocaleString(L === SOZ.en ? 'en-GB' : 'tr-TR', o); } catch (e) { return d.toISOString(); }
     }
     function taslakOku() { try { return JSON.parse(localStorage.getItem(TASLAK) || '{}') || {}; } catch (e) { return {}; } }
-    function taslakYaz(o) { try { localStorage.setItem(TASLAK, JSON.stringify(o)); } catch (e) {} }
+    /* 2026.12.06w: taslak anahtarı bağlantının kendisinden (içerik + gönderim kimliği u + danışan kodu r + ad n) türetilir: aynı ölçek
+       yeniden gönderilince ya da aynı cihazda başka danışanın bağlantısı açılınca önceki yanıtlar görünmez; aynı bağlantı yeniden
+       açılınca taslak geri gelir. __z: son yazma, __g: gönderme adımı. WhatsApp'ta mesajın gerçekten yollandığı buradan bilinemez;
+       bu yüzden gönderilen taslak hemen değil 24 saat sonra (yanıt değişirse yeniden taslak sayılır), gönderilmeyen 30 gün sonra
+       açılışta silinir. Eski biçimli anahtarlar (yalnız içerik + uzunluk) hangi danışana ait olduğu bilinemediği için silinir. */
+    function taslakYaz(o) { o.__z = Date.now(); try { localStorage.setItem(TASLAK, JSON.stringify(o)); } catch (e) {} }
+    var DP = 'lala_dp_taslak::', GUN = 864e5;
+    function ozet(s) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+        a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + s.length.toString(36); }
+    function taslakAnahtar(kimlik) { return DP + '2.' + ozet(kimlik); }
+    function taslakTemizle() {
+        try { Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf(DP) !== 0) return; var o = null, t = Date.now();
+            if (k.indexOf(DP + '2.') === 0) try { o = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+            if (!o || !(o.__z > t - 30 * GUN) || (o.__g && o.__g < t - GUN)) localStorage.removeItem(k);
+        }); } catch (e) {}
+    }
+    function gonderildi() { var o = taslakOku(); if (!o.__z) return; o.__g = Date.now(); taslakYaz(o); }
     var T0 = {};
     function kaydet() { var o = {}, es = taslakOku(); if (es.__not) o.__not = es.__not; document.querySelectorAll('[data-y]').forEach(function (e) { if (e.type === 'radio') { if (e.checked) o[e.dataset.y] = e.value; return; } if (e.type === 'range') { if (e.dataset.dokundu) o[e.dataset.y] = e.value; return; } o[e.dataset.y] = e.type === 'checkbox' ? (e.checked ? 1 : 0) : e.value; }); T0 = o; taslakYaz(o); olcGuncelle(); }
     function ics(it) {
@@ -222,7 +246,7 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
                     if (Array.isArray(q.kos) && q.kos.length === 2 && isFinite(+q.kos[0]) && +q.kos[0] < j) {  /* dallanma (C-SSRS): önceki madde o yanıtta değilse sorulmaz */
                         w.dataset.kos = 'y' + i + 'q' + (+q.kos[0]); w.dataset.kosv = String(q.kos[1]); w.dataset.bos = String(Math.min.apply(null, ops.map(function (x) { return +x[0]; }))); w.classList.add('gizli');
                     }
-                    if (q.kr) { var mn = Math.min.apply(null, ops.map(function (x) { return +x[0]; })), ds = el('div', 'destek gizli'); ds.textContent = L.destek + ' ' + (str(it.kc, 400) || L.acil); ds.dataset.kr = ad; ds.dataset.mn = String(mn); w.appendChild(ds); }
+                    if (q.kr) { var mn = Math.min.apply(null, ops.map(function (x) { return +x[0]; })), ds = el('div', 'destek gizli'); ds.textContent = L.destek + (str(it.kc, 400).trim() ? '\n' + str(it.kc, 400).trim() + '\n' : ' ') + L.acil; /* 2026.12.06w: 112 satırı her zaman; mentörün metni ek */ ds.dataset.kr = ad; ds.dataset.mn = String(mn); w.appendChild(ds); }
                     kart.appendChild(w);
                 });
                 var od = el('p', 'olcek-durum'); kart.appendChild(od);
@@ -243,8 +267,9 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         document.querySelectorAll('[data-y]').forEach(function (e) { var v = tas[e.dataset.y]; if (v != null) { if (e.type === 'radio') e.checked = String(v) === e.value; else if (e.type === 'checkbox') e.checked = !!v; else { e.value = v; if (e.type === 'range') { e.dataset.dokundu = '1'; e.nextSibling.textContent = e.value; } } } e.addEventListener(e.type === 'checkbox' || e.type === 'radio' ? 'change' : 'input', kaydet); });
         olcGuncelle();
         if (tas.__not) $('yanit-not').value = tas.__not;
-        if (!ciz.notDinle) { ciz.notDinle = 1; $('yanit-not').addEventListener('input', function () { var o = taslakOku(); o.__not = this.value; taslakYaz(o); }); }
+        if (!ciz.notDinle) { ciz.notDinle = 1; $('yanit-not').addEventListener('input', function () { var o = taslakOku(); o.__not = this.value; delete o.__g; taslakYaz(o); }); }
         if (CANLI) { canliKartlar(); return; }
+        if (tas.__g) durum(f(L.onceG, { t: tarihYaz(tas.__g, true), d: L.temizle })); /* 2026.12.06w */
         $('yanit-kart').classList.remove('gizli');
         if (!sayac) C.appendChild(el('div', 'hata', L.hata));
     }
@@ -304,22 +329,33 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             });
         });
     }
-    function ekliMesaj() {
+    /* 2026.12.06w: bağlantıda mentörün anahtarı var ama tarayıcı şifreleyemiyorsa yanıt sessizce açık yazıyla gitmez: danışana söylenir,
+       onay istenir (tekrar: onaydan sonra aynı gönderme düğmesini şifresiz çalıştırır) */
+    function duzSor(tekrar) {
+        var k = $('duz-sor'); if (k) k.remove(); durum('');
+        k = el('div', 'hata'); k.id = 'duz-sor'; k.setAttribute('role', 'alert'); k.appendChild(el('p', '', L.duzSor));
+        var d = el('div', 'dugmeler'), h = el('button', 'ana', L.duzHayir), e = el('button', '', L.duzEvet); h.type = e.type = 'button';
+        h.onclick = function () { k.remove(); durum(L.duzVaz); }; e.onclick = function () { k.remove(); tekrar(true); };
+        d.appendChild(h); d.appendChild(e); k.appendChild(d); $('yanit-durum').insertAdjacentElement('beforebegin', k); h.focus();
+    }
+    function ekliMesaj(duz, tekrar) {
         var Y = yanitMetni(); if (!Y.dolu) { durum(L.bos); return Promise.resolve(null); }
         var g = typeof P.g === 'string' && /^https:\/\/[^\s#]+$/.test(P.g) ? P.g : '';
-        if (P.p && window.crypto && crypto.subtle && window.CompressionStream) {
-            return yanitSifrele(P.p, Y.metin).then(function (e) { return L.sifreli + '\n' + (g ? L.aktar + '\n' + g + '#portal-geri=' + e : 'LALA-Z1:' + e); }, function () { durum(L.sifreHata); return null; });
+        if (P.p && !duz) {
+            return Promise.resolve().then(function () { if (!window.crypto || !crypto.subtle || !window.CompressionStream) throw new Error('sifre'); return yanitSifrele(P.p, Y.metin); })
+                .then(function (e) { return L.sifreli + '\n' + (g ? L.aktar + '\n' + g + '#portal-geri=' + e : 'LALA-Z1:' + e); }, function () { duzSor(tekrar); return null; });
         }
         if (!g) return Promise.resolve(Y.metin);
         return sikistir(Y.metin).then(function (kod) { return Y.metin + '\n\n' + L.aktar + '\n' + g + '#portal-geri=' + kod; });
     }
     function durum(m) { $('yanit-durum').textContent = m; }
     function kopyala(m) {
-        var bitti = function () { durum(L.kopyalandi); };
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(m).then(bitti, function () { eskiKopya(m); bitti(); });
-        eskiKopya(m); bitti(); return Promise.resolve();
+        /* 2026.12.06w: sonuç true/false döner; kopyalanamadıysa “kopyalandı” denmez ve taslak gönderilmiş sayılmaz */
+        var bitti = function (ok) { durum(ok ? L.kopyalandi : L.kopyaOlmadi); return ok; };
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(m).then(function () { return bitti(true); }, function () { return bitti(eskiKopya(m)); });
+        return Promise.resolve(bitti(eskiKopya(m)));
     }
-    function eskiKopya(m) { var t = el('textarea'); t.value = m; t.style.cssText = 'position:fixed;top:-1000px'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+    function eskiKopya(m) { var t = el('textarea'), ok = false; t.value = m; t.style.cssText = 'position:fixed;top:-1000px'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return !!ok; }
     /* Kısa bağlantı (05d): #c=<anahtar>[.<anahtar>…]&n=&m=&r=&g=&kc=&l=&y= (y: yanıtın şifreleneceği anahtar, 05i) — içerik k/ klasöründeki şifreli dosyadan okunur;
        dosya adı ve AES anahtarı bağlantıdaki anahtardan türetilir (panelde 0393zb kisaPaket ile aynı). */
     function hex(u) { return Array.prototype.map.call(u, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
@@ -345,7 +381,9 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
     }
     /* ---------- Canlı seans (05f): #canli=<sıkıştırılmış SDP teklifi> ----------
        Panel ekranındaki QR’dan açılır. Telefon WebRTC yanıtını üretir ve QR olarak gösterir; mentörün bilgisayar kamerası
-       okuyunca iki cihaz arasında doğrudan, şifreli (DTLS) bir veri kanalı kurulur. Sunucu yoktur; içerik siteye gitmez.
+       okuyunca iki cihaz arasında doğrudan, şifreli (DTLS) bir veri kanalı kurulur. İçerik hiçbir sunucuya ya da siteye gitmez.
+       2026.12.06w: bağlantıda s=0 yoksa iki cihazın birbirini bulması için Google'ın STUN sunucusuna (stun.l.google.com) sorulur;
+       Google danışanın IP adresini görür, içeriği görmez. Danışan bunu okuyup “Katıl”a basmadan bağlantı başlamaz.
        Panel öğe gönderir ({t:'oge'}), telefon her kartın yanıtını ayrı gönderir ({t:'yanit'}), panel alındığını bildirir. */
     var CANLI = null;
     function lalaQR(metin, eccAd) {
@@ -446,12 +484,17 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
             canliCiz(); return;
         }
         if (o.t === 'oge' && o.oge && typeof o.oge === 'object') { if (P.i.length < 40) { P.i.push(o.oge); canliCiz(); var son = document.querySelector('#icerik .kart[data-i="' + (P.i.length - 1) + '"]'); if (son && son.scrollIntoView) son.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
-        if (o.t === 'alindi') { var i = CANLI.bek[o.id]; if (i == null) return; CANLI.gitti[i] = 1; var k = document.querySelector('#icerik .kart[data-i="' + i + '"] .kart-gonder .not'); if (k) k.textContent = L.cGitti; return; }
+        if (o.t === 'alindi') { var i = CANLI.bek[o.id]; if (i == null) return; CANLI.gitti[i] = 1; gonderildi(); var k = document.querySelector('#icerik .kart[data-i="' + i + '"] .kart-gonder .not'); if (k) k.textContent = L.cGitti; return; }
     }
-    function canliBaslat(kod, stun) {
+    function canliBaslat(kod, stun, katildi) {
         $('baslik').textContent = L.canli; document.title = L.canli;
+        if (stun && !katildi && window.RTCPeerConnection && window.DecompressionStream) {  /* 2026.12.06w: Google'a sorulmadan önce bilgilendirme */
+            var ok = el('section', 'kart'), od = el('div', 'dugmeler'), kt = el('button', 'ana', L.cKatil); ok.id = 'canli-onay'; kt.type = 'button';
+            ok.appendChild(el('p', '', L.cOnay)); od.appendChild(kt); ok.appendChild(od); $('icerik').appendChild(ok);
+            kt.onclick = function () { ok.remove(); canliBaslat(kod, stun, true); }; return;
+        }
         P = { n: '', m: '', r: '', g: '', t: new Date().toISOString(), i: [] }; CANLI = { bek: {}, gitti: {} };
-        TASLAK = 'lala_dp_taslak::canli' + kod.slice(-12);
+        TASLAK = taslakAnahtar('canli|' + kod);
         var C = $('icerik'), kart = el('section', 'kart'), dur = el('p', 'canli-durum', L.cBag); dur.id = 'canli-durum'; kart.id = 'canli-kart'; kart.appendChild(dur); C.appendChild(kart);
         if (!window.RTCPeerConnection || !window.DecompressionStream) { dur.textContent = L.eski; return; }
         var pc = new RTCPeerConnection({ iceServers: stun ? [{ urls: 'stun:stun.l.google.com:19302' }] : [] }); CANLI.pc = pc;
@@ -475,13 +518,15 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
           }).catch(function () { dur.textContent = L.cHata; });
     }
     function baslat() {
+        taslakTemizle(); /* 2026.12.06w */
         var h = location.hash.replace(/^#/, ''), m = h.match(/(?:^|&)p=([A-Za-z0-9_-]+)/) || h.match(/(?:^|&)c=([A-Za-z0-9_.-]+)/);
         var cm = h.match(/(?:^|&)canli=([zb][A-Za-z0-9_-]+)/);
         if (cm) { if (/(?:^|&)l=en/.test(h)) { L = SOZ.en; document.documentElement.lang = 'en'; } yaziKoy(); canliBaslat(cm[1], !/(?:^|&)s=0/.test(h)); return; }
         var dil = (h.match(/(?:^|&)l=(en|tr)/) || [])[1]; if (dil === 'en') { L = SOZ.en; document.documentElement.lang = 'en'; }
         yaziKoy();
         if (!m) { $('icerik').appendChild(el('div', 'hata', L.hata)); return; }
-        TASLAK = 'lala_dp_taslak::' + m[1].slice(0, 16) + m[1].length;
+        var al = function (x) { return (h.match(new RegExp('(?:^|&)' + x + '=([^&]*)')) || [])[1] || ''; };
+        TASLAK = taslakAnahtar([m[1], al('u'), al('r'), al('n')].join('|')); /* 2026.12.06w: uzun bağlantıda (p=) u, r ve n içeriğin içinde */
         (m[0].replace(/^&/, '').charAt(0) === 'c' ? kisaCoz(h) : coz(m[1])).then(function (txt) {
             var o = JSON.parse(txt); if (!o || typeof o !== 'object' || !Array.isArray(o.i)) throw new Error('bicim');
             P = { n: str(o.n, 60), m: str(o.m, 80), r: str(o.r, 24), g: str(o.g, 400), t: str(o.t, 40), i: o.i, p: /^[A-Za-z0-9_-]{87}$/.test(o.p || '') ? o.p : '' };
@@ -507,18 +552,22 @@ footer{color:var(--soluk);font-size:13px;margin-top:22px}
         $('d-uyg').onclick = function () {
             var Y = yanitMetni(); if (!Y.dolu) { durum(L.bos); return; }
             var b = this; b.disabled = true;
-            Promise.resolve(UYG.yanit(Y.metin)).then(function (r) { durum(r && r.kuyruk ? L.uygKuyruk : L.uygTamam); }, function (e) { durum(f(L.uygHata, { h: (e && e.message) || e })); }).then(function () { b.disabled = false; });
+            Promise.resolve(UYG.yanit(Y.metin)).then(function (r) { try { localStorage.removeItem(TASLAK); } catch (x) {} /* 2026.12.06w: sunucu aldı ya da uygulamanın kuyruğunda */ durum(r && r.kuyruk ? L.uygKuyruk : L.uygTamam); }, function (e) { durum(f(L.uygHata, { h: (e && e.message) || e })); }).then(function () { b.disabled = false; });
         };
     }
-    $('d-whatsapp').onclick = function () {
-        ekliMesaj().then(function (m) {
+    /* 2026.12.06w: gönderme adımına geçilince taslak “gönderildi” işareti alır (gonderildi); paylaşımdan vazgeçilirse almaz */
+    function yollaWa(duz) {
+        ekliMesaj(duz, yollaWa).then(function (m) {
             if (!m) return; var u = 'https://wa.me/?text=' + encodeURIComponent(m);
-            if (u.length > 6000) { kopyala(m).then(function () { durum(L.uzun); }); return; }
-            location.href = u;
+            if (u.length > 6000) { kopyala(m).then(function (ok) { if (ok) { durum(L.uzun); gonderildi(); } }); return; }
+            gonderildi(); location.href = u;
         });
-    };
-    $('d-paylas').onclick = function () { ekliMesaj().then(function (m) { if (m && navigator.share) navigator.share({ text: m }).catch(function () {}); }); };
-    $('d-kopyala').onclick = function () { ekliMesaj().then(function (m) { if (m) kopyala(m); }); };
+    }
+    function yollaPaylas(duz) { ekliMesaj(duz, yollaPaylas).then(function (m) { if (m && navigator.share) navigator.share({ text: m }).then(gonderildi, function () {}); }); }
+    function yollaKopya(duz) { ekliMesaj(duz, yollaKopya).then(function (m) { if (m) kopyala(m).then(function (ok) { if (ok) gonderildi(); }); }); }
+    $('d-whatsapp').onclick = function () { yollaWa(false); };
+    $('d-paylas').onclick = function () { yollaPaylas(false); };
+    $('d-kopyala').onclick = function () { yollaKopya(false); };
     $('d-temizle').onclick = function () {
         try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('lala_dp_taslak::') === 0) localStorage.removeItem(k); }); } catch (e) {}
         document.querySelectorAll('[data-y]').forEach(function (e) { if (e.type === 'checkbox' || e.type === 'radio') e.checked = false; else if (e.type === 'range') { delete e.dataset.dokundu; e.nextSibling.textContent = '—'; } else e.value = ''; }); $('yanit-not').value = ''; olcGuncelle(); durum(L.silindi);
