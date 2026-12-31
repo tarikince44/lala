@@ -42,6 +42,7 @@ button:disabled{opacity:.6}.h{color:var(--h);font-size:14px;min-height:21px;marg
   function goster(m) { $('y').style.display = 'none'; $('f').style.display = ''; $('e').textContent = m || ''; $('b').disabled = false; setTimeout(function () { try { $('p').focus(); } catch (x) {} }, 50); }
   function ac(Kb, kalici) {
     return fetch('panel.enc?v=' + encodeURIComponent(S.surum), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('indirilemedi'); return r.arrayBuffer(); })
+      .catch(function (x) { x.indirme = true; throw x; }) /* indirme hatası: anahtar geçersiz sayılmaz */
       .then(function (buf) { return coz(Kb, buf); })
       .then(function (html) {
         if (kalici) try { localStorage.setItem(SAKLA, Kb); } catch (x) {}
@@ -69,7 +70,8 @@ button:disabled{opacity:.6}.h{color:var(--h);font-size:14px;min-height:21px;marg
   try { sakli = localStorage.getItem(SAKLA) || sessionStorage.getItem('lala_site_oturum'); } catch (x) {}
   var aday = m ? m[1] : sakli;
   if (!aday) { goster(''); return; }
-  ac(aday, false).catch(function () {
+  ac(aday, false).catch(function (x) {
+    if (x && x.indirme) { goster('Panel indirilemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.' + (m ? '' : ' Yeniden parola girmeniz gerekmez.')); return; }
     if (!m) try { localStorage.removeItem(SAKLA); sessionStorage.removeItem('lala_site_oturum'); } catch (x) {}
     goster(m ? 'Bu bağlantı artık geçerli değil; yeni bağlantı isteyin ya da parolayla açın.' : '');
   });
